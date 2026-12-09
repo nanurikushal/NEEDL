@@ -19,7 +19,12 @@ export function developerToken(team, keyId, key, origin) {
 export function serve(request, response) {
   response.setHeader('Cache-Control', 'no-store');
   if (request.method !== 'GET') return response.writeHead(405).end();
-  if (request.url === '/' || request.url === '/NEEDL.html') {
+  const pathname = new URL(request.url, 'http://localhost').pathname;
+  if (pathname === '/spotify.mjs') {
+    response.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+    return response.end(readFileSync(new URL('public/spotify.mjs', import.meta.url)));
+  }
+  if (pathname === '/' || pathname === '/NEEDL.html') {
     response.setHeader('Content-Type', 'text/html; charset=utf-8');
     return response.end(readFileSync(new URL('public/index.html', import.meta.url)));
   }
@@ -38,4 +43,3 @@ export function serve(request, response) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   createServer(serve).listen(4173, '127.0.0.1', () => console.log('http://localhost:4173'));
 }
-

@@ -206,6 +206,20 @@ body{font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
 .album-sleeve:focus-visible .sleeve-edge,.album-sleeve:active .sleeve-edge{background-color:#627599;outline:1px solid #dae3f6}
 .library-body .album-stack:has(.album-sleeve:only-child){padding-top:15cqw;padding-bottom:30cqw}
 @media(prefers-reduced-motion:reduce){.album-sleeve .jacket{transform:rotateX(-68deg)}.album-sleeve[data-fold="up"] .jacket{transform:rotateX(68deg)}}
+
+/* Spotify metadata and controls are scoped to the Spotify session. */
+.spotify-mode .files,.spotify-mode .motion-permission{display:none}
+.spotify-mode .spotify-cover{position:absolute;top:33%;left:7%;width:40%;aspect-ratio:1;object-fit:contain;border-radius:4px;pointer-events:none}
+.spotify-mode .spotify-cover[hidden]{display:none}
+.spotify-mode .source-row a{display:inline-flex;align-items:center}
+.spotify-mode .spotify-logo{display:block;width:84px;max-height:30px;object-fit:contain}
+.spotify-mode .info input[type=range]{display:block;width:100%;height:19px;margin:0;accent-color:#1ed760}
+.spotify-mode .album-stack,.spotify-mode .outgoing{display:none}
+.spotify-mode .spotify-row{display:flex;flex-wrap:wrap;gap:6px;padding:9px 0;border-bottom:1px solid #ffffff29}
+.spotify-mode .spotify-row a{flex:1;min-width:105px;overflow-wrap:anywhere;padding:9px 2px;color:inherit}
+.spotify-mode .spotify-row button{padding:7px 9px;min-height:36px}
+.spotify-mode .queue-item,.spotify-mode .queue-list p{color:#fff}
+.spotify-mode .control:disabled{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
@@ -1207,6 +1221,7 @@ function setupShelf() {
   }
   function playlists() {
     body.append(button('Current queue · ' + tracks.length,()=>{playlist=null;show(0)},'row'));
+    body.append(button('Spotify mode',()=>location.assign('./?source=spotify'),'row'));
     body.append(button(lists ? 'Refresh Apple Music' : 'Connect Apple Music',connect,'row'));
     if (lists?.length === 0) body.append(element('p','No playlists found.'));
     for (const list of lists || []) {
@@ -1825,9 +1840,21 @@ function setupVinylFinishes() {
   player.querySelector('.shelf-button:not(.finish-button)').addEventListener('click', () => close(false));
 }
 
+const spotifyUrl = new URL(location.href);
+let spotifyCallback = false;
+try {
+  spotifyCallback = (spotifyUrl.searchParams.has('code') || spotifyUrl.searchParams.has('error'))
+    && Boolean(sessionStorage.getItem('needl.spotify.login'));
+} catch {}
 startLiquid();
-setupShelf();
 setupVinylFinishes();
+if (spotifyUrl.searchParams.get('source') === 'spotify' || spotifyCallback) {
+  import('./spotify.mjs').then(module => module.mountSpotify()).catch(error => {
+    status.textContent = 'Spotify mode could not open. Return to the home page and try again.';
+  });
+} else {
+  setupShelf();
+}
 </script>
 </body>
 </html>
