@@ -1,5 +1,9 @@
 const CLIENT = '95cb976ceecb413b85f8d7b3e7c8855f';
-const REDIRECT = 'https://needl-music.netlify.app/';
+const REDIRECT_URIS = [
+  'https://needl-music.netlify.app/',
+  'https://needl.nanuri-kushal-19.workers.dev/',
+];
+const REDIRECT = REDIRECT_URIS.find(uri => new URL(uri).origin === location.origin);
 const SESSION = 'needl.spotify.tokens';
 const LOGIN = 'needl.spotify.login';
 const SCOPES = 'streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative';
@@ -30,7 +34,7 @@ export class SpotifySession {
     this.player = null;
   }
   async authorize() {
-    if (location.origin !== new URL(REDIRECT).origin) throw Error('Connect from needl-music.netlify.app, your registered Spotify redirect origin.');
+    if (!REDIRECT) throw Error('Connect Spotify from the registered NEEDL site on Netlify or Cloudflare.');
     const verifier = encode(crypto.getRandomValues(new Uint8Array(64)));
     const state = encode(crypto.getRandomValues(new Uint8Array(32)));
     const challenge = encode(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
@@ -408,4 +412,3 @@ export async function mountSpotify() {
   open(library,opener);
   show(1);
 }
-
